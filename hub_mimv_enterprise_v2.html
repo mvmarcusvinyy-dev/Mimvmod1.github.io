@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIMV Enterprise - Hub Proton Bus</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        :root {
+            --bg: #0b0b0d;
+            --surface: #16161a;
+            --surface-card: #202028;
+            --primary: #04d361;
+            --primary-hover: #03b051;
+            --text: #f1f1f6;
+            --text-muted: #9494a0;
+            --border: #2a2a35;
+            --accent: #8257e5;
+            --instagram: #e1306c;
+            --led-bg: #050505;
+            --led-color: #ff5500;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; scroll-behavior: smooth; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        header {
+            background: rgba(22, 22, 26, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #000;
+            font-size: 1.2rem;
+        }
+        .logo-text h1 {
+            font-size: 1.1rem;
+            margin: 0;
+            color: var(--primary);
+        }
+        .logo-text span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        nav {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        .nav-link {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            padding: 8px 14px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary);
+            background: rgba(4, 211, 97, 0.1);
+        }
+
+        /* Container Principal */
+        .main-container {
+            flex: 1;
+            max-width: 900px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* Views / Telas */
+        .view-section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .view-section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tela Inicial: Escolha de Opções */
+        .home-hero {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .home-hero h2 {
+            font-size: 2.2rem;
+            color: #fff;
+            margin-bottom: 12px;
+        }
+        .home-hero p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 60px;
+        }
+        .option-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+        .option-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(4, 211, 97, 0.15);
+        }
+        .option-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+        }
+        .option-card h3 {
+            font-size: 1.3rem;
+            color: #fff;
+            margin: 0 0 10px 0;
+        }
+        .option-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        /* Sobre a MIMV / Rodapé estendido */
+        .about-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 36px;
+            margin-top: 40px;
+        }
+        .about-section h3 {
+            color: var(--primary);
+            font-size: 1.5rem;
+            margin-top: 0;
+            margin-bottom: 16px;
+        }
+        .about-section p {
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-bottom: 16px;
+            font-size: 0.95rem;
+        }
+
+        /* Painéis das Ferramentas */
+        .tool-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+        }
+        .tool-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 16px;
+        }
+        .tool-header h2 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin: 0;
+        }
+        .btn-back {
+            background: var(--surface-card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        .btn-back:hover { background: var(--border); }
+
+        /* Formulários e Inputs */
+        label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--text-muted); font-weight: 500; }
+        input[type="file"], select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.95rem;
+            margin-bottom: 16px;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .btn-action {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-action:hover { background: var(--primary-hover); }
+        .btn-action:active { transform: scale(0.98); }
+        .btn-action:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; }
+        #status { margin-top: 14px; font-size: 0.9rem; text-align: center; color: var(--primary); font-weight: 500; }
+
+        /* Letreiro LED Visual */
+        .led-preview {
+            background: var(--led-bg);
+            border: 3px solid #222;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 24px;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.9);
+        }
+        .led-text {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--led-color);
+            text-shadow: 0 0 12px var(--led-color), 0 0 24px var(--led-color);
+            letter-spacing: 4px;
+            word-break: break-all;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .color-pickers {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .color-dot {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid var(--border);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .color-dot.active { border-color: #fff; transform: scale(1.15); }
+
+        /* Footer */
+        footer {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            text-align: center;
+            padding: 24px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: auto;
+        }
+        footer strong { color: var(--text); }
+        .social-link {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 16px;
+            background: rgba(225, 48, 108, 0.15);
+            border: 1px solid var(--instagram);
+            color: #ff6599;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: background 0.2s, color 0.2s;
+        }
+        .social-link:hover { background: var(--instagram); color: #fff; }
+
+        @media (max-width: 768px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .grid-2 { grid-template-columns: 1fr; }
+            header { padding: 14px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area" onclick="switchView('view-home')">
+            <div class="logo-icon">M</div>
+            <div class="logo-text">
+                <h1>MIMV Enterprise</h1>
+                <span>por bus.d.petrópolis</span>
+            </div>
+        </div>
+        <nav>
+            <button class="nav-link" onclick="switchView('view-home')">Início</button>
+            <button class="nav-link" onclick="switchView('view-editor')">Editor</button>
+            <button class="nav-link" onclick="switchView('view-lettering')">Letreiro</button>
+        </nav>
+    </header>
+
+    <div class="main-container">
+
+        <!-- TELA 1: HOME (DUAS OPÇÕES PRINCIPAIS + SOBRE A MIMV) -->
+        <div id="view-home" class="view-section active">
+            <div class="home-hero">
+                <h2>Selecione a Ferramenta Desejada</h2>
+                <p>Ferramentas oficiais desenvolvidas para turbinar sua experiência no Proton Bus Simulator.</p>
+            </div>
+
+            <div class="options-grid">
+                <div class="option-card" onclick="switchView('view-editor')">
+                    <div class="option-icon">⚙️</div>
+                    <h3>Editor de Motor PBS</h3>
+                    <p>Modifique arquivos de física, RPM, torque e câmbio dos ônibus com perfis extremos ou ajustes manuais.</p>
+                </div>
+
+                <div class="option-card" onclick="switchView('view-lettering')">
+                    <div class="option-icon">🚌</div>
+                    <h3>Gerador de Letreiro PBS</h3>
+                    <p>Crie letreiros digitais em LED com textos personalizados e cores clássicas para seus projetos e vídeos.</p>
+                </div>
+            </div>
+
+            <!-- SOBRE A MIMV ENTERPRISE E O CRIADOR -->
+            <div class="about-section">
+                <h3>Sobre a MIMV Enterprise & bus.d.petrópolis</h3>
+                <p>A <strong>MIMV Enterprise</strong> nasceu da paixão pela comunidade de simuladores de ônibus, com foco em criar utilitários práticos, leves e acessíveis diretamente pelo navegador ou via aplicativos de terceiros.</p>
+                <p>Idealizado e desenvolvido por <strong>bus.d.petrópolis</strong>, o projeto tem como principal missão facilitar a personalização de mods, permitindo que jogadores comuns e criadores de conteúdo tenham total liberdade criativa sobre seus veículos sem complicações técnicas.</p>
+                <p>Acompanhe todas as novidades, atualizações de mods e novos aplicativos diretamente pelo Instagram oficial:</p>
+                <a href="https://www.instagram.com/bus.de.petropolis?evlk=MWRlandkaW1hMGFtag==" target="_blank" class="social-link">📸 Instagram: @bus.de.petropolis</a>
+            </div>
+        </div>
+
+        <!-- TELA 2: EDITOR DE MOTOR -->
+        <div id="view-editor" class="view-section">
+            <div class="tool-panel">
+                <div class="tool-header">
+                    <h2>⚙️ Editor de Motor PBS</h2>
+                    <button class="btn-back" onclick="switchView('view-home')">← Voltar</button>
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">Selecione o arquivo .ZIP do ônibus e escolha um perfil pronto ou ajuste os parâmetros manualmente.</p>
+
+                <div style="margin-bottom: 20px;">
+                    <label for="zipInput">1. Selecione o arquivo .ZIP do ônibus:</label>
+                    <input type="file" id="zipInput" accept=".zip">
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label for="presetSelect">2. Perfil de Desempenho:</label>
+                    <select id="presetSelect" onchange="applyPreset()">
+                        <option value="custom">-- Personalizado / Manual --</option>
+                        <option value="urbano">Urbano Padrão (Equilibrado)</option>
+                        <option value="subida">Forte para Subidas (Alto Torque)</option>
+                        <option value="rodoviario">Rodoviário (Alta Velocidade)</option>
+                        <option value="extremo">🔥 Extremo (Potência Máxima Absoluta)</option>
+                        <option value="velocidade">⚡ Velocidade Final Máxima</option>
+                    </select>
+                </div>
+
+                <h3 style="font-size: 1rem; color: var(--accent); margin-bottom: 12px;">Parâmetros Técnicos</h3>
+                <div class="grid-2">
+                    <div>
+                        <label for="maxRpm">RPM Máximo:</label>
+                        <input type="number" id="maxRpm" step="100" value="4500">
+                    </div>
+                    <div>
+                        <label for="peakRpmTorque">Torque no Pico (Nm):</label>
+                        <input type="number" id="peakRpmTorque" step="50" value="1000">
+                    </div>
+                    <div>
+                        <label for="inertia">Inércia:</label>
+                        <input type="number" id="inertia" step="0.1" value="2.0">
+                    </div>
+                    <div>
+                        <label for="gearRatio">Razão do Diferencial:</label>
+                        <input type="number" id="gearRatio" step="0.1" value="7.0">
+                    </div>
+                </div>
+
+                <button id="processBtn" class="btn-action" onclick="processZip()" disabled style="margin-top: 10px;">Gerar e Baixar .ZIP Modificado</button>
+                <div id="status">Aguardando arquivo .ZIP...</div>
+            </div>
+        </div>
+
+        <!-- TELA 3: GERADOR DE LETREIRO -->
+        <div id="view-lettering" class="view-section">
+            <div class="tool-panel">
+                <div class="tool-header">
+                    <h2>🚌 Gerador de Letreiro PBS</h2>
+                    <button class="btn-back" onclick="switchView('view-home')">← Voltar</button>
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">Digite o destino ou número da linha e escolha a cor do display LED em tempo real.</p>
+
+                <div class="led-preview">
+                    <div id="ledDisplay" class="led-text">523 - BINGEN</div>
+                </div>
+
+                <label for="ledTextInput">Texto do Letreiro:</label>
+                <input type="text" id="ledTextInput" value="523 - BINGEN" oninput="updateLedText()" placeholder="Ex: Terminal / Centro">
+
+                <label>Cor do Display LED:</label>
+                <div class="color-pickers">
+                    <div class="color-dot active" style="background: #ff5500;" onclick="setLedColor('#ff5500', this)" title="Laranja Clássico"></div>
+                    <div class="color-dot" style="background: #04d361;" onclick="setLedColor('#04d361', this)" title="Verde Neon"></div>
+                    <div class="color-dot" style="background: #ffff55;" onclick="setLedColor('#ffff55', this)" title="Amarelo LED"></div>
+                    <div class="color-dot" style="background: #55ffff;" onclick="setLedColor('#55ffff', this)" title="Azul Turquesa"></div>
+                    <div class="color-dot" style="background: #ff55ff;" onclick="setLedColor('#ff55ff', this)" title="Rosa / Magenta"></div>
+                </div>
+
+                <button class="btn-action" onclick="copyLedText()">Copiar Texto Estilizado</button>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        Desenvolvido por <strong>MIMV Enterprise</strong> • Criador e Idealizador: <strong>bus.d.petrópolis</strong><br>
+        <a href="https://www.instagram.com/bus.de.petropolis?evlk=MWRlandkaW1hMGFtag==" target="_blank" class="social-link">📸 Instagram: @bus.de.petropolis</a>
+    </footer>
+
+    <script>
+        // Navegação limpa entre as telas (Views) sem bugs de exibição
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.getElementById(viewId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Lógica do Letreiro LED
+        function updateLedText() {
+            const val = document.getElementById('ledTextInput').value;
+            document.getElementById('ledDisplay').textContent = val ? val.toUpperCase() : ' ';
+        }
+
+        function setLedColor(color, element) {
+            document.documentElement.style.setProperty('--led-color', color);
+            document.querySelectorAll('.color-dot').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        function copyLedText() {
+            const val = document.getElementById('ledTextInput').value;
+            navigator.clipboard.writeText(val);
+            alert("Texto copiado para a área de transferência!");
+        }
+
+        // Lógica do Editor de Motor (JSZip)
+        let currentZip = null;
+        let originalFileName = "onibus_editado.zip";
+
+        const presets = {
+            urbano: { maxRpm: 3500, peakRpmTorque: 900, inertia: 2.0, gearRatio: 7.0 },
+            subida: { maxRpm: 4000, peakRpmTorque: 1400, inertia: 1.5, gearRatio: 7.5 },
+            rodoviario: { maxRpm: 4500, peakRpmTorque: 1200, inertia: 1.8, gearRatio: 5.8 },
+            extremo: { maxRpm: 6000, peakRpmTorque: 2500, inertia: 0.8, gearRatio: 6.5 },
+            velocidade: { maxRpm: 6000, peakRpmTorque: 2000, inertia: 1.0, gearRatio: 4.5 }
+        };
+
+        const zipInput = document.getElementById('zipInput');
+        if (zipInput) {
+            zipInput.addEventListener('change', async function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                originalFileName = file.name.replace(/\.zip$/i, '') + '_modificado.zip';
+                const status = document.getElementById('status');
+                status.textContent = "Lendo arquivo ZIP...";
+
+                try {
+                    currentZip = await JSZip.loadAsync(file);
+                    status.textContent = "ZIP carregado com sucesso! Pronto para modificar.";
+                    document.getElementById('processBtn').disabled = false;
+                } catch (err) {
+                    status.textContent = "Erro ao ler o ZIP: " + err.message;
+                }
+            });
+        }
+
+        function applyPreset() {
+            const val = document.getElementById('presetSelect').value;
+            if (presets[val]) {
+                const p = presets[val];
+                document.getElementById('maxRpm').value = p.maxRpm;
+                document.getElementById('peakRpmTorque').value = p.peakRpmTorque;
+                document.getElementById('inertia').value = p.inertia;
+                document.getElementById('gearRatio').value = p.gearRatio;
+            }
+        }
+
+        async function processZip() {
+            if (!currentZip) return;
+            const status = document.getElementById('status');
+            status.textContent = "Aplicando modificações...";
+
+            const maxRpm = document.getElementById('maxRpm').value;
+            const peakRpmTorque = document.getElementById('peakRpmTorque').value;
+            const inertia = document.getElementById('inertia').value;
+            const gearRatio = document.getElementById('gearRatio').value;
+
+            const promises = [];
+            currentZip.forEach((relativePath, fileEntry) => {
+                if (relativePath.toLowerCase().endsWith('.txt')) {
+                    const p = fileEntry.async('string').then(text => {
+                        let lines = text.split(/\r?\n/).map(line => {
+                            let trimmed = line.trim();
+                            if (trimmed.startsWith('max_rpm=')) return `max_rpm=${maxRpm}`;
+                            if (trimmed.startsWith('peak_rpm_torque=')) return `peak_rpm_torque=${peakRpmTorque}`;
+                            if (trimmed.startsWith('inertia=')) return `inertia=${inertia}`;
+                            if (trimmed.startsWith('gearRatio=')) return `gearRatio=${gearRatio}`;
+                            return line;
+                        });
+                        currentZip.file(relativePath, lines.join('\r\n'));
+                    });
+                    promises.push(p);
+                }
+            });
+
+            await Promise.all(promises);
+            const blob = await currentZip.generateAsync({ type: 'blob' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = originalFileName;
+            link.click();
+
+            status.textContent = "Pronto! Arquivo modificado baixado com sucesso.";
+        }
+    </script>
+</body>
+</html>
